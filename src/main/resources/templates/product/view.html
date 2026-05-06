@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>产品详情</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
+    <style>
+        .detail-label { font-weight: 600; color: #6c757d; }
+        .stock-low { color: #dc3545; font-weight: bold; }
+        .stock-normal { color: #28a745; }
+        .stock-warning { color: #ffc107; }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container-fluid">
+        <a class="navbar-brand" th:href="@{/dashboard}">纯净水进销存管理系统</a>
+        <div class="navbar-nav">
+            <a class="nav-link" th:href="@{/dashboard}">仪表板</a>
+            <a class="nav-link active" th:href="@{/products}">产品管理</a>
+            <a class="nav-link" th:href="@{/purchases/list}">采购管理</a>
+            <a class="nav-link" th:href="@{/returns/list}">退货管理</a>
+            <a class="nav-link" th:href="@{/sales/list}">销售管理</a>
+            <a class="nav-link" th:href="@{/customers/list}">客户管理</a>
+            <a class="nav-link" th:href="@{/sales/statistics}">销售统计</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a th:href="@{/products}">产品管理</a></li>
+            <li class="breadcrumb-item active" aria-current="page">产品详情</li>
+        </ol>
+    </nav>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h4 class="mb-0">
+                <i class="bi bi-box-seam"></i>
+                <span th:text="${product.productName}"></span>
+                <small class="text-muted ms-2" th:text="'(' + ${product.productCode} + ')'"></small>
+            </h4>
+            <div>
+                <a th:href="@{'/products/edit/' + ${product.id}}" class="btn btn-warning btn-sm">
+                    <i class="bi bi-pencil"></i> 编辑
+                </a>
+                <a th:href="@{/products}" class="btn btn-secondary btn-sm">
+                    <i class="bi bi-arrow-left"></i> 返回列表
+                </a>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <!-- 基本信息 -->
+                <div class="col-md-6">
+                    <h5 class="border-bottom pb-2 mb-3">
+                        <i class="bi bi-info-circle"></i> 基本信息
+                    </h5>
+                    <table class="table table-borderless">
+                        <tr>
+                            <td class="detail-label" style="width: 120px;">商品编号</td>
+                            <td th:text="${product.productCode}"></td>
+                        </tr>
+                        <tr>
+                            <td class="detail-label">商品名称</td>
+                            <td th:text="${product.productName}"></td>
+                        </tr>
+                        <tr>
+                            <td class="detail-label">品牌</td>
+                            <td th:text="${product.brand != null ? product.brand : '-'}"></td>
+                        </tr>
+                        <tr>
+                            <td class="detail-label">规格</td>
+                            <td th:text="${product.specification != null ? product.specification : '-'}"></td>
+                        </tr>
+                    </table>
+                </div>
+
+                <!-- 价格与库存 -->
+                <div class="col-md-6">
+                    <h5 class="border-bottom pb-2 mb-3">
+                        <i class="bi bi-currency-yen"></i> 价格与库存
+                    </h5>
+                    <table class="table table-borderless">
+                        <tr>
+                            <td class="detail-label" style="width: 120px;">采购价格</td>
+                            <td><strong class="text-danger" th:text="'¥' + ${#numbers.formatDecimal(product.purchasePrice, 0, 2)}"></strong></td>
+                        </tr>
+                        <tr>
+                            <td class="detail-label">销售价格</td>
+                            <td><strong class="text-success" th:text="'¥' + ${#numbers.formatDecimal(product.sellingPrice, 0, 2)}"></strong></td>
+                        </tr>
+                        <tr>
+                            <td class="detail-label">当前库存</td>
+                            <td>
+                                <span th:class="${product.stockQuantity <= product.minStock ? 'stock-low' : (product.stockQuantity <= product.minStock * 2 ? 'stock-warning' : 'stock-normal')}"
+                                      th:text="${product.stockQuantity}"></span>
+                                <span th:if="${product.stockQuantity <= product.minStock}" class="badge bg-danger ms-2">低于预警值</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="detail-label">库存预警值</td>
+                            <td th:text="${product.minStock}"></td>
+                        </tr>
+                        <tr>
+                            <td class="detail-label">利润</td>
+                            <td>
+                                <strong class="text-primary"
+                                        th:text="'¥' + ${#numbers.formatDecimal(product.sellingPrice - product.purchasePrice, 0, 2)}"></strong>
+                                <small class="text-muted">(每单位)</small>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 时间信息 -->
+            <div class="row mt-3">
+                <div class="col-12">
+                    <h5 class="border-bottom pb-2 mb-3">
+                        <i class="bi bi-clock"></i> 时间信息
+                    </h5>
+                    <table class="table table-borderless">
+                        <tr>
+                            <td class="detail-label" style="width: 120px;">创建时间</td>
+                            <td th:text="${#temporals.format(product.createTime, 'yyyy-MM-dd HH:mm:ss')}"></td>
+                        </tr>
+                        <tr>
+                            <td class="detail-label">更新时间</td>
+                            <td th:text="${#temporals.format(product.updateTime, 'yyyy-MM-dd HH:mm:ss')}"></td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

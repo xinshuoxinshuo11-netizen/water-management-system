@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>库存日志 - 纯净水进销存管理系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --secondary-color: #3a0ca3;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --info-color: #3b82f6;
+            --light-bg: #f8f9fa;
+            --card-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fb 0%, #e3e8f7 100%);
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)) !important;
+            box-shadow: 0 4px 20px rgba(67, 97, 238, 0.25);
+            padding: 0.8rem 0;
+        }
+
+        .page-header {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem 2rem;
+            margin: 1.5rem 0;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            border-left: 5px solid var(--info-color);
+        }
+
+        .page-title {
+            color: #1e293b;
+            font-weight: 700;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .page-subtitle {
+            color: #64748b;
+            font-size: 0.95rem;
+            margin-top: 0.5rem;
+        }
+
+        .card-container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: var(--card-shadow);
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid #e2e8f0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 5px;
+            background: linear-gradient(90deg, var(--info-color), var(--primary-color));
+        }
+
+        .card-title {
+            color: #1e293b;
+            margin-bottom: 1.5rem;
+            font-weight: 700;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #f1f5f9;
+        }
+
+        /* 搜索区域样式 */
+        .search-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            margin-bottom: 2rem;
+            border: 1px solid #e2e8f0;
+        }
+
+        .search-title {
+            color: #1e293b;
+            font-weight: 600;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .form-control, .form-select {
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+            border: 2px solid #e2e8f0;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 4px rgba(67, 97, 238, 0.15);
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        /* 统计卡片样式 */
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e2e8f0;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+        }
+
+        .stat-icon {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+        }
+
+        .stat-icon.in {
+            background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+            color: #065f46;
+        }
+
+        .stat-icon.out {
+            background: linear-gradient(135deg, #fee2e2, #fecaca);
+            color: #991b1b;
+        }
+
+        .stat-icon.total {
+            background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+            color: #1e40af;
+        }
+
+        .stat-icon.product {
+            background: linear-gradient(135deg, #fef3c7, #fde68a);
+            color: #92400e;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: #64748b;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        /* 表格样式 */
+        .table-container {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 2rem;
+            border: 1px solid #e2e8f0;
+        }
+
+        .table-header {
+            background-color: #f8f9fa;
+            padding: 1.2rem 1.5rem;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .table-header h5 {
+            margin: 0;
+            font-weight: 600;
+            color: #333;
+            font-size: 1.1rem;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        .table {
+            margin: 0;
+            border-collapse: separate;
+            border-spacing: 0;
+            width: 100%;
+        }
+
+        .table thead {
+            background-color: #f1f5fd;
+        }
+
+        .table thead th {
+            border: none;
+            border-bottom: 2px solid #e0e7ff;
+            font-weight: 600;
+            color: #4a5568;
+            padding: 1rem 1.5rem;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            position: sticky;
+            top: 0;
+            background-color: #f1f5fd;
+            z-index: 10;
+        }
+
+        .table tbody td {
+            padding: 1rem 1.5rem;
+            vertical-align: middle;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 0.9rem;
+        }
+
+        .table tbody tr {
+            transition: all 0.2s ease;
+        }
+
+        .table tbody tr:hover {
+            background-color: #f9fafe;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        /* 徽章样式 */
+        .badge-custom {
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            font-weight: 500;
+            font-size: 0.8rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .badge-success {
+            background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+            color: #065f46;
+        }
+
+        .badge-warning {
+            background: linear-gradient(135deg, #fef3c7, #fde68a);
+            color: #92400e;
+        }
+
+        .badge-info {
+            background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+            color: #1e40af;
+        }
+
+        .badge-danger {
+            background: linear-gradient(135deg, #fee2e2, #fecaca);
+            color: #991b1b;
+        }
+
+        /* 按钮样式 */
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border: none;
+            border-radius: 10px;
+            padding: 0.75rem 1.5rem;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 10px rgba(67, 97, 238, 0.25);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(67, 97, 238, 0.35);
+            background: linear-gradient(135deg, var(--secondary-color), var(--primary-color));
+        }
+
+        .btn-secondary {
+            background: #f1f5f9;
+            color: #475569;
+            border: 2px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 0.75rem 1.5rem;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+        .btn-secondary:hover {
+            background: #e2e8f0;
+            color: #334155;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-outline-primary {
+            border: 2px solid var(--primary-color);
+            color: var(--primary-color);
+            border-radius: 10px;
+            padding: 0.5rem 1rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-outline-primary:hover {
+            background: var(--primary-color);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(67, 97, 238, 0.2);
+        }
+
+        /* 快速操作区域 */
+        .quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .action-btn {
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 0.75rem 1.25rem;
+            font-weight: 500;
+            color: #475569;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            transition: all 0.3s ease;
+            min-width: 150px;
+        }
+
+        .action-btn:hover {
+            background: #f8fafc;
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .action-btn i {
+            font-size: 1.2rem;
+            color: var(--primary-color);
+        }
+
+        /* 空状态样式 */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: #6b7280;
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            color: #d1d5db;
+            margin-bottom: 1.5rem;
+        }
+
+        .empty-state h5 {
+            font-size: 1.3rem;
+            margin-bottom: 0.5rem;
+            color: #374151;
+        }
+
+        .empty-state p {
+            font-size: 0.95rem;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        /* 数值变化样式 */
+        .change-positive {
+            color: #10b981;
+            font-weight: 600;
+        }
+
+        .change-positive::before {
+            content: "↑ ";
+        }
+
+        .change-negative {
+            color: #ef4444;
+            font-weight: 600;
+        }
+
+        .change-negative::before {
+            content: "↓ ";
+        }
+
+        /* 返回顶部按钮 */
+        .back-to-top {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: var(--primary-color);
+            color: white;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            box-shadow: 0 5px 15px rgba(67, 97, 238, 0.3);
+            z-index: 1000;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .back-to-top.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .back-to-top:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(67, 97, 238, 0.4);
+            color: white;
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .card-container, .search-card {
+                padding: 1.25rem;
+            }
+
+            .stats-container {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            }
+
+            .table thead th,
+            .table tbody td {
+                padding: 0.75rem 0.5rem;
+                font-size: 0.8rem;
+            }
+
+            .action-btn {
+                min-width: 100%;
+                justify-content: center;
+            }
+
+            .table-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+        }
+
+        /* 过滤器样式 */
+        .filter-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .filter-tag {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .filter-tag .remove {
+            cursor: pointer;
+            color: #0369a1;
+            font-size: 0.9rem;
+        }
+
+        .filter-tag .remove:hover {
+            color: #dc3545;
+        }
+
+        /* 时间范围选择器 */
+        .date-range {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .date-range .form-control {
+            min-width: 150px;
+        }
+
+        /* 分页样式 */
+        .pagination-custom .page-link {
+            border-radius: 8px;
+            margin: 0 3px;
+            border: 1px solid #e2e8f0;
+            color: #475569;
+            font-weight: 500;
+        }
+
+        .pagination-custom .page-item.active .page-link {
+            background: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        .pagination-custom .page-link:hover {
+            background-color: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+    </style>
+</head>
+<body>
+<!-- 导航栏 -->
+<nav class="navbar navbar-expand-lg navbar-dark">
+    <div class="container">
+        <a class="navbar-brand" th:href="@{/dashboard}">
+            <i class="bi bi-droplet-fill me-2"></i>纯净水进销存管理系统
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" th:href="@{/dashboard}">
+                    <i class="bi bi-speedometer2 me-1"></i>仪表板
+                </a>
+                <a class="nav-link" th:href="@{/products}">
+                    <i class="bi bi-box-seam me-1"></i>产品管理
+                </a>
+                <a class="nav-link" th:href="@{/purchases/list}">
+                    <i class="bi bi-cart-plus me-1"></i>采购管理
+                </a>
+                <a class="nav-link" th:href="@{/suppliers/list}">
+                    <i class="bi bi-truck me-1"></i>供应商管理
+                </a>
+                <a class="nav-link active" th:href="@{/inventory/list}">
+                    <i class="bi bi-journal-text me-1"></i>库存日志
+                </a>
+
+                <a class="nav-link" th:href="@{/returns/list}">
+                    <i class="bi bi-arrow-return-left me-1"></i>退货管理
+                </a>
+                <a class="nav-link" th:href="@{/sales/list}">
+                    <i class="bi bi-cash-stack me-1"></i>销售管理
+                </a>
+                <a class="nav-link" th:href="@{/customers/list}">
+                    <i class="bi bi-people me-1"></i>客户管理
+                </a>
+                <a class="nav-link" th:href="@{/sales/statistics}">
+                    <i class="bi bi-graph-up me-1"></i>销售统计
+                </a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <!-- 页面头部 -->
+    <div class="page-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="page-title">
+                    <i class="bi bi-journal-text" style="color: var(--info-color);"></i>
+                    库存变动日志
+                </h1>
+                <p class="page-subtitle">记录所有库存变动记录，追踪库存变化历史</p>
+            </div>
+            <a th:href="@{/inventory/statistics}" class="btn btn-primary">
+                <i class="bi bi-graph-up me-2"></i>库存统计
+            </a>
+        </div>
+    </div>
+
+    <!-- 快速操作区域 -->
+    <div class="quick-actions">
+        <a th:href="@{/products}" class="action-btn">
+            <i class="bi bi-box-seam"></i> 产品管理
+        </a>
+        <a th:href="@{/purchases/list}" class="action-btn">
+            <i class="bi bi-cart-plus"></i> 采购管理
+        </a>
+        <a th:href="@{/sales/list}" class="action-btn">
+            <i class="bi bi-cash-stack"></i> 销售管理
+        </a>
+        <a th:href="@{/dashboard}" class="action-btn">
+            <i class="bi bi-speedometer2"></i> 返回仪表板
+        </a>
+        <button class="action-btn" onclick="exportLogs()">
+            <i class="bi bi-download"></i> 导出日志
+        </button>
+    </div>
+
+    <!-- 统计数据卡片 -->
+    <div class="stats-container">
+        <div class="stat-card">
+            <div class="stat-icon in">
+                <i class="bi bi-arrow-down-circle"></i>
+            </div>
+            <div class="stat-number" th:text="${#lists.size(logs)}">0</div>
+            <div class="stat-label">总日志数量</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon product">
+                <i class="bi bi-box"></i>
+            </div>
+            <div class="stat-number" th:text="${products != null ? #lists.size(products) : '0'}">0</div>
+            <div class="stat-label">产品总数</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon in">
+                <i class="bi bi-arrow-down"></i>
+            </div>
+            <div class="stat-number" id="incomingCount">0</div>
+            <div class="stat-label">入库记录</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon out">
+                <i class="bi bi-arrow-up"></i>
+            </div>
+            <div class="stat-number" id="outgoingCount">0</div>
+            <div class="stat-label">出库记录</div>
+        </div>
+    </div>
+
+    <!-- 搜索过滤区域 -->
+    <div class="search-card">
+        <h5 class="search-title"><i class="bi bi-search"></i> 日志筛选</h5>
+        <form th:action="@{/inventory/list}" method="get" id="searchForm">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">产品筛选</label>
+                    <select name="productId" class="form-select" id="productFilter">
+                        <option value="">所有产品</option>
+                        <option th:each="product : ${products}"
+                                th:value="${product.id}"
+                                th:text="${product.name}"
+                                th:selected="${param.productId == product.id.toString()}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">操作类型</label>
+                    <select name="logType" class="form-select" id="typeFilter">
+                        <option value="">全部类型</option>
+                        <option value="采购入库" th:selected="${param.logType == '采购入库'}">采购入库</option>
+                        <option value="销售出库" th:selected="${param.logType == '销售出库'}">销售出库</option>
+                        <option value="退货入库" th:selected="${param.logType == '退货入库'}">退货入库</option>
+                        <option value="退货出库" th:selected="${param.logType == '退货出库'}">退货出库</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">操作员</label>
+                    <input type="text" name="operator" class="form-control" placeholder="输入操作员"
+                           th:value="${param.operator}" id="operatorFilter">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">时间范围</label>
+                    <div class="date-range">
+                        <input type="date" name="startDate" class="form-control"
+                               th:value="${param.startDate}" id="startDateFilter">
+                        <span class="text-muted">至</span>
+                        <input type="date" name="endDate" class="form-control"
+                               th:value="${param.endDate}" id="endDateFilter">
+                    </div>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <div class="d-grid gap-2 w-100">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-search me-2"></i>搜索
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="resetFilters()">
+                            <i class="bi bi-arrow-clockwise me-2"></i>重置
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <!-- 活动过滤器标签 -->
+        <div class="filter-tags" id="activeFilters">
+            <div th:if="${param.productId != null}" class="filter-tag">
+                <span th:text="'产品: ' + ${#lists.isEmpty(products) ? '' : products.?[id == param.productId][0].name}"></span>
+                <span class="remove" onclick="removeFilter('productId')">×</span>
+            </div>
+            <div th:if="${param.logType != null}" class="filter-tag">
+                <span th:text="'类型: ' + ${param.logType}"></span>
+                <span class="remove" onclick="removeFilter('logType')">×</span>
+            </div>
+            <div th:if="${param.operator != null && !param.operator.isEmpty()}" class="filter-tag">
+                <span th:text="'操作员: ' + ${param.operator}"></span>
+                <span class="remove" onclick="removeFilter('operator')">×</span>
+            </div>
+            <div th:if="${param.startDate != null || param.endDate != null}" class="filter-tag">
+                <span th:text="'时间: ' + (${param.startDate} ?: '') + ' - ' + (${param.endDate} ?: '')"></span>
+                <span class="remove" onclick="removeFilter('startDate'); removeFilter('endDate')">×</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 日志表格区域 -->
+    <div class="table-container">
+        <div class="table-header">
+            <h5><i class="bi bi-list-ul me-2"></i> 库存变动记录</h5>
+            <div>
+                <span class="badge badge-info" id="filteredCount"
+                      th:text="${#lists.size(logs)} + ' 条记录'">0 条记录</span>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                <tr>
+                    <th>时间</th>
+                    <th>产品名称</th>
+                    <th>操作类型</th>
+                    <th>变动数量</th>
+                    <th>变动前库存</th>
+                    <th>变动后库存</th>
+                    <th>操作员</th>
+                    <th>关联单据</th>
+                    <th>备注</th>
+                </tr>
+                </thead>
+                <tbody id="logTableBody">
+                <tr th:each="log : ${logs}">
+                    <td th:text="${#temporals.format(log.createTime, 'yyyy-MM-dd HH:mm')}"></td>
+                    <td>
+                        <div class="fw-bold" th:text="${log.product.name}"></div>
+                        <div class="text-muted small" th:text="${log.product.specification} ?: ''"></div>
+                    </td>
+                    <td>
+                            <span th:switch="${log.logType}">
+                                <span th:case="'采购入库'" class="badge-custom badge-success">
+                                    <i class="bi bi-arrow-down-circle"></i> 采购入库
+                                </span>
+                                <span th:case="'销售出库'" class="badge-custom badge-warning">
+                                    <i class="bi bi-arrow-up-circle"></i> 销售出库
+                                </span>
+                                <span th:case="'退货入库'" class="badge-custom badge-info">
+                                    <i class="bi bi-arrow-left-circle"></i> 退货入库
+                                </span>
+                                <span th:case="'退货出库'" class="badge-custom badge-danger">
+                                    <i class="bi bi-arrow-right-circle"></i> 退货出库
+                                </span>
+                            </span>
+                    </td>
+                    <td>
+                            <span th:class="${log.quantityChange > 0 ? 'change-positive' : 'change-negative'}"
+                                  th:text="${log.quantityChange > 0 ? '+' + log.quantityChange : log.quantityChange}"></span>
+                    </td>
+                    <td th:text="${log.previousQuantity}"></td>
+                    <td th:text="${log.currentQuantity}"></td>
+                    <td>
+                        <span class="fw-bold" th:text="${log.operator}"></span>
+                    </td>
+                    <td>
+                            <span th:if="${log.referenceType == 'PURCHASE'}">
+                                <a th:href="@{/purchases/view/{id}(id=${log.referenceId})}"
+                                   class="btn btn-outline-primary btn-sm">
+                                    <i class="bi bi-receipt me-1"></i>采购单
+                                </a>
+                            </span>
+                        <span th:if="${log.referenceType == 'SALE'}">
+                                <a th:href="@{/sales/view/{id}(id=${log.referenceId})}"
+                                   class="btn btn-outline-primary btn-sm">
+                                    <i class="bi bi-receipt me-1"></i>销售单
+                                </a>
+                            </span>
+                        <span th:if="${log.referenceType == 'RETURN'}">
+                                <a th:href="@{/returns/view/{id}(id=${log.referenceId})}"
+                                   class="btn btn-outline-primary btn-sm">
+                                    <i class="bi bi-receipt me-1"></i>退货单
+                                </a>
+                            </span>
+                        <span th:if="${log.referenceType == null}">
+                                <span class="text-muted small">无关联</span>
+                            </span>
+                    </td>
+                    <td>
+                        <div class="text-truncate" style="max-width: 150px;"
+                             th:title="${log.remark}" th:text="${log.remark}"></div>
+                    </td>
+                </tr>
+
+                <!-- 空状态 -->
+                <tr th:if="${#lists.isEmpty(logs)}">
+                    <td colspan="9">
+                        <div class="empty-state">
+                            <i class="bi bi-journal"></i>
+                            <h5>暂无库存日志记录</h5>
+                            <p>当前没有找到符合条件的库存变动记录</p>
+                            <button class="btn btn-primary mt-3" onclick="resetFilters()">
+                                <i class="bi bi-arrow-clockwise me-2"></i>重置筛选条件
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 分页（示例） -->
+        <div th:if="${not #lists.isEmpty(logs)}" class="p-3 border-top">
+            <nav aria-label="日志分页" class="d-flex justify-content-between align-items-center">
+                <div class="text-muted small">
+                    显示 <span th:text="${#lists.size(logs)}"></span> 条记录
+                </div>
+                <ul class="pagination pagination-custom mb-0">
+                    <li class="page-item disabled">
+                        <a class="page-link" href="#" tabindex="-1">上一页</a>
+                    </li>
+                    <li class="page-item active">
+                        <a class="page-link" href="#">1</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="#">2</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="#">3</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="#">下一页</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+<!-- 返回顶部按钮 -->
+<a href="#" class="back-to-top" id="backToTop">
+    <i class="bi bi-arrow-up"></i>
+</a>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 计算入库和出库数量
+        calculateStats();
+
+        // 返回顶部按钮
+        const backToTop = document.getElementById('backToTop');
+
+        window.addEventListener('scroll', function() {
+            if (window.pageYOffset > 300) {
+                backToTop.classList.add('visible');
+            } else {
+                backToTop.classList.remove('visible');
+            }
+        });
+
+        backToTop.addEventListener('click', function(e) {
+            e.preventDefault();
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        });
+
+        // 为日期输入框设置默认值
+        const today = new Date().toISOString().split('T')[0];
+        const oneMonthAgo = new Date();
+        oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+        const oneMonthAgoStr = oneMonthAgo.toISOString().split('T')[0];
+
+        const startDateInput = document.getElementById('startDateFilter');
+        const endDateInput = document.getElementById('endDateFilter');
+
+        if (startDateInput && !startDateInput.value) {
+            startDateInput.value = oneMonthAgoStr;
+        }
+
+        if (endDateInput && !endDateInput.value) {
+            endDateInput.value = today;
+        }
+
+        // 自动更新过滤器标签
+        updateFilterTags();
+    });
+
+    function calculateStats() {
+        const logs = document.querySelectorAll('#logTableBody tr');
+        let incoming = 0;
+        let outgoing = 0;
+
+        logs.forEach(log => {
+            const typeCell = log.querySelector('td:nth-child(3)');
+            if (typeCell) {
+                const typeText = typeCell.textContent.trim();
+                if (typeText.includes('入库')) {
+                    incoming++;
+                } else if (typeText.includes('出库')) {
+                    outgoing++;
+                }
+            }
+        });
+
+        document.getElementById('incomingCount').textContent = incoming;
+        document.getElementById('outgoingCount').textContent = outgoing;
+
+        const filteredCount = logs.length;
+        document.getElementById('filteredCount').textContent = filteredCount + ' 条记录';
+    }
+
+    function resetFilters() {
+        document.getElementById('productFilter').value = '';
+        document.getElementById('typeFilter').value = '';
+        document.getElementById('operatorFilter').value = '';
+        document.getElementById('startDateFilter').value = '';
+        document.getElementById('endDateFilter').value = '';
+        document.getElementById('searchForm').submit();
+    }
+
+    function removeFilter(filterName) {
+        if (filterName === 'startDate') {
+            document.getElementById('startDateFilter').value = '';
+        } else if (filterName === 'endDate') {
+            document.getElementById('endDateFilter').value = '';
+        } else if (filterName === 'productId') {
+            document.getElementById('productFilter').value = '';
+        } else if (filterName === 'logType') {
+            document.getElementById('typeFilter').value = '';
+        } else if (filterName === 'operator') {
+            document.getElementById('operatorFilter').value = '';
+        }
+
+        // 移除过滤器后重新提交表单
+        setTimeout(() => {
+            document.getElementById('searchForm').submit();
+        }, 100);
+    }
+
+    function updateFilterTags() {
+        // 这里可以添加动态更新过滤器标签的逻辑
+        // 当用户通过其他方式（如URL参数）更改过滤器时更新标签
+    }
+
+    function exportLogs() {
+        alert('导出功能开发中...\n将导出当前筛选条件下的所有日志记录。');
+        // 实际实现时，这里可以调用后端导出接口
+        // window.location.href = '/inventory/export?' + new URLSearchParams(window.location.search);
+    }
+
+    // 为表格行添加点击效果
+    document.querySelectorAll('#logTableBody tr').forEach(row => {
+        row.style.cursor = 'pointer';
+        row.addEventListener('click', function(e) {
+            // 如果点击的是链接，不触发行点击
+            if (e.target.tagName === 'A' || e.target.closest('a')) {
+                return;
+            }
+
+            // 这里可以添加行点击后的详细视图
+            const logId = this.getAttribute('data-log-id');
+            if (logId) {
+                // 打开日志详情
+                window.location.href = '/inventory/view/' + logId;
+            }
+        });
+    });
+
+    // 添加键盘快捷键支持
+    document.addEventListener('keydown', function(e) {
+        // Ctrl+F 聚焦到搜索框
+        if (e.ctrlKey && e.key === 'f') {
+            e.preventDefault();
+            document.getElementById('operatorFilter').focus();
+        }
+
+        // ESC 重置过滤器
+        if (e.key === 'Escape') {
+            resetFilters();
+        }
+    });
+</script>
+</body>
+</html>

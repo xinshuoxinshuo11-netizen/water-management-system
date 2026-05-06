@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>库存统计 - 纯净水进销存管理系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --secondary-color: #3a0ca3;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --info-color: #3b82f6;
+            --light-bg: #f8f9fa;
+            --card-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fb 0%, #e3e8f7 100%);
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            min-height: 100vh;
+        }
+
+        .page-header {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem 2rem;
+            margin: 1.5rem 0;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            border-left: 5px solid var(--info-color);
+        }
+
+        .page-title {
+            color: #1e293b;
+            font-weight: 700;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .page-subtitle {
+            color: #64748b;
+            font-size: 0.95rem;
+            margin-top: 0.5rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: var(--card-shadow);
+            border: 1px solid #e2e8f0;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 6px;
+            height: 100%;
+        }
+
+        .stat-card.inbound::before { background: var(--primary-color); }
+        .stat-card.outbound::before { background: var(--warning-color); }
+        .stat-card.stock::before { background: var(--success-color); }
+        .stat-card.low-stock::before { background: var(--danger-color); }
+
+        .stat-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            opacity: 0.8;
+        }
+
+        .stat-card.inbound .stat-icon { color: var(--primary-color); }
+        .stat-card.outbound .stat-icon { color: var(--warning-color); }
+        .stat-card.stock .stat-icon { color: var(--success-color); }
+        .stat-card.low-stock .stat-icon { color: var(--danger-color); }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #64748b;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin: 0;
+            line-height: 1;
+        }
+
+        .stat-unit {
+            font-size: 1rem;
+            color: #94a3b8;
+            margin-left: 0.5rem;
+            font-weight: 400;
+        }
+
+        .products-container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: var(--card-shadow);
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid #e2e8f0;
+        }
+
+        .section-title {
+            color: #1e293b;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #f1f5f9;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .table th {
+            background-color: #f8fafc;
+            border-bottom: 2px solid #e2e8f0;
+            font-weight: 600;
+            color: #475569;
+            padding: 1rem;
+        }
+
+        .table td {
+            padding: 1rem;
+            vertical-align: middle;
+            border-color: #f1f5f9;
+        }
+
+        .table tbody tr {
+            transition: all 0.2s ease;
+        }
+
+        .table tbody tr:hover {
+            background-color: #f8fafc;
+        }
+
+        .badge-custom {
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            font-weight: 500;
+            font-size: 0.8rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .badge-success {
+            background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+            color: #065f46;
+        }
+
+        .badge-danger {
+            background: linear-gradient(135deg, #fee2e2, #fecaca);
+            color: #991b1b;
+        }
+
+        .stock-indicator {
+            width: 100px;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .stock-bar {
+            height: 100%;
+            position: absolute;
+            left: 0;
+            top: 0;
+            transition: width 0.3s ease;
+        }
+
+        .stock-bar.safe { background: linear-gradient(90deg, #10b981, #34d399); }
+        .stock-bar.warning { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+        .stock-bar.danger { background: linear-gradient(90deg, #ef4444, #f87171); }
+
+        .stock-percentage {
+            font-size: 0.85rem;
+            color: #64748b;
+            margin-left: 0.5rem;
+        }
+
+        .btn-view {
+            background: #e0f2fe;
+            color: #0369a1;
+            border: 2px solid #bae6fd;
+            border-radius: 8px;
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-view:hover {
+            background: #bae6fd;
+            color: #0369a1;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(3, 105, 161, 0.15);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: #6b7280;
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            color: #d1d5db;
+            margin-bottom: 1.5rem;
+        }
+
+        .empty-state h5 {
+            font-size: 1.3rem;
+            margin-bottom: 0.5rem;
+            color: #374151;
+        }
+
+        .quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .action-btn {
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 0.75rem 1.25rem;
+            font-weight: 500;
+            color: #475569;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn:hover {
+            background: #f8fafc;
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .products-container {
+                padding: 1rem;
+            }
+
+            .table-responsive {
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- 页面头部 -->
+    <div class="page-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="page-title">
+                    <i class="bi bi-graph-up" style="color: var(--info-color);"></i>
+                    库存统计分析
+                </h1>
+                <p class="page-subtitle">实时监控库存状态，分析库存变动趋势</p>
+            </div>
+            <a th:href="@{/inventory/list}" class="btn btn-primary">
+                <i class="bi bi-journal-text me-2"></i>查看日志
+            </a>
+        </div>
+    </div>
+
+    <!-- 快速操作 -->
+    <div class="quick-actions">
+        <a th:href="@{/inventory/list}" class="action-btn">
+            <i class="bi bi-journal-text"></i> 库存日志
+        </a>
+        <a th:href="@{/products}" class="action-btn">
+            <i class="bi bi-box-seam"></i> 产品管理
+        </a>
+        <a th:href="@{/purchases/list}" class="action-btn">
+            <i class="bi bi-cart-plus"></i> 采购管理
+        </a>
+        <a th:href="@{/sales/list}" class="action-btn">
+            <i class="bi bi-cash-stack"></i> 销售管理
+        </a>
+        <a th:href="@{/dashboard}" class="action-btn">
+            <i class="bi bi-speedometer2"></i> 返回仪表板
+        </a>
+    </div>
+
+    <!-- 统计卡片 -->
+    <div class="stats-grid">
+        <div class="stat-card inbound">
+            <i class="bi bi-arrow-down-circle-fill stat-icon"></i>
+            <div class="stat-label">总入库量</div>
+            <h3 class="stat-value">
+                <span th:text="${totalInbound != null ? totalInbound : 0}">0</span>
+                <span class="stat-unit">箱</span>
+            </h3>
+            <p class="text-muted small mb-0">所有产品累计入库数量</p>
+        </div>
+
+        <div class="stat-card outbound">
+            <i class="bi bi-arrow-up-circle-fill stat-icon"></i>
+            <div class="stat-label">总出库量</div>
+            <h3 class="stat-value">
+                <span th:text="${totalOutbound != null ? totalOutbound : 0}">0</span>
+                <span class="stat-unit">箱</span>
+            </h3>
+            <p class="text-muted small mb-0">所有产品累计出库数量</p>
+        </div>
+
+        <div class="stat-card stock">
+            <i class="bi bi-box-seam-fill stat-icon"></i>
+            <div class="stat-label">当前库存</div>
+            <h3 class="stat-value">
+                <span th:text="${currentStock != null ? currentStock : 0}">0</span>
+                <span class="stat-unit">箱</span>
+            </h3>
+            <p class="text-muted small mb-0">所有产品当前库存总量</p>
+        </div>
+
+        <div class="stat-card low-stock">
+            <i class="bi bi-exclamation-triangle-fill stat-icon"></i>
+            <div class="stat-label">低库存产品</div>
+            <h3 class="stat-value">
+                <span th:text="${lowStockCount != null ? lowStockCount : 0}">0</span>
+                <span class="stat-unit">个</span>
+            </h3>
+            <p class="text-muted small mb-0">库存低于安全线的产品数量</p>
+        </div>
+    </div>
+
+    <!-- 产品库存明细 -->
+    <div class="products-container">
+        <h3 class="section-title">
+            <i class="bi bi-list-check" style="color: var(--primary-color);"></i>
+            产品库存明细
+        </h3>
+
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                <tr>
+                    <th>产品编码</th>
+                    <th>产品名称</th>
+                    <th>规格</th>
+                    <th>当前库存</th>
+                    <th>安全库存</th>
+                    <th>库存状态</th>
+                    <th>库存率</th>
+                    <th>操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="product : ${products}" th:classappend="${product.stock <= product.minStock} ? 'table-warning' : ''">
+                    <td>
+                        <span class="fw-bold" th:text="${product.productCode}"></span>
+                    </td>
+                    <td>
+                        <div class="fw-bold" th:text="${product.name}"></div>
+                        <div class="text-muted small" th:text="${product.brand} ?: '无品牌'"></div>
+                    </td>
+                    <td th:text="${product.specification} ?: 'N/A'"></td>
+                    <td>
+                        <span class="fw-bold" th:text="${product.stock}"></span>
+                        <span class="text-muted small">箱</span>
+                    </td>
+                    <td th:text="${product.minStock}"></td>
+                    <td>
+                                <span th:if="${product.stock <= product.minStock}" class="badge-custom badge-danger">
+                                    <i class="bi bi-exclamation-triangle"></i> 库存不足
+                                </span>
+                        <span th:unless="${product.stock <= product.minStock}" class="badge-custom badge-success">
+                                    <i class="bi bi-check-circle"></i> 正常
+                                </span>
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <div class="stock-indicator">
+                                <div class="stock-bar"
+                                     th:classappend="${product.stock <= product.minStock} ? 'danger' : (${product.stock <= product.minStock * 1.5} ? 'warning' : 'safe')"
+                                     th:style="'width:' + ${product.stock / (product.minStock * 3) * 100} + '%'">
+                                </div>
+                            </div>
+                            <span class="stock-percentage"
+                                  th:text="${#numbers.formatDecimal(product.stock / (product.minStock * 3) * 100, 1, 1)} + '%'">
+                                    </span>
+                        </div>
+                    </td>
+                    <td>
+                        <a th:href="@{/inventory/list?productId={id}(id=${product.id})}" class="btn-view">
+                            <i class="bi bi-eye"></i> 查看日志
+                        </a>
+                    </td>
+                </tr>
+
+                <!-- 空状态 -->
+                <tr th:if="${#lists.isEmpty(products)}">
+                    <td colspan="8">
+                        <div class="empty-state">
+                            <i class="bi bi-box"></i>
+                            <h5>暂无产品数据</h5>
+                            <p>当前系统中没有产品信息，请先添加产品</p>
+                            <a th:href="@{/products}" class="btn btn-primary mt-3">
+                                <i class="bi bi-plus-circle me-2"></i>添加产品
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 低库存产品警告 -->
+    <div th:if="${not #lists.isEmpty(lowStockProducts)}" class="products-container">
+        <h3 class="section-title text-danger">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            低库存产品预警
+        </h3>
+
+        <div class="alert alert-danger">
+            <div class="d-flex align-items-center">
+                <i class="bi bi-exclamation-triangle-fill me-3" style="font-size: 1.5rem;"></i>
+                <div>
+                    <h5 class="alert-heading mb-2">库存不足警告</h5>
+                    <p class="mb-0">以下 <span class="fw-bold" th:text="${#lists.size(lowStockProducts)}">0</span> 个产品的库存已低于安全线，请及时补货：</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div th:each="product : ${lowStockProducts}" class="col-md-6 mb-3">
+                <div class="card border-danger">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="card-title mb-1" th:text="${product.name}"></h6>
+                                <p class="card-text text-muted small mb-2">
+                                    编码：<span th:text="${product.productCode}"></span> |
+                                    规格：<span th:text="${product.specification} ?: 'N/A'"></span>
+                                </p>
+                            </div>
+                            <span class="badge bg-danger">紧急</span>
+                        </div>
+                        <div class="progress mb-2" style="height: 8px;">
+                            <div class="progress-bar bg-danger"
+                                 th:style="'width:' + ${product.stock / product.minStock * 100} + '%'"
+                                 role="progressbar">
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <span class="text-danger fw-bold" th:text="${product.stock}"></span>
+                                <span class="text-muted small">/</span>
+                                <span class="text-muted small" th:text="${product.minStock}"></span>
+                                <span class="text-muted small">箱</span>
+                            </div>
+                            <div class="text-danger small">
+                                缺货 <span th:text="${product.minStock - product.stock}"></span> 箱
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页面底部 -->
+    <div class="text-center text-muted small mt-4 mb-4">
+        <p class="mb-1">库存统计更新时间：<span th:text="${#dates.format(#dates.createNow(), 'yyyy-MM-dd HH:mm:ss')}"></span></p>
+        <p class="mb-0">纯净水进销存管理系统 © 2023</p>
+    </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

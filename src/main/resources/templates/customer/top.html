@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>客户消费排行</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
+    <style>
+        .rank-item {
+            padding: 10px 15px;
+            border-bottom: 1px solid #eee;
+            transition: background-color 0.2s;
+        }
+        .rank-item:hover {
+            background-color: #f8f9fa;
+        }
+        .rank-number {
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background-color: #e9ecef;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        .rank-1 .rank-number { background-color: #ffc107; color: #fff; }
+        .rank-2 .rank-number { background-color: #6c757d; color: #fff; }
+        .rank-3 .rank-number { background-color: #fd7e14; color: #fff; }
+        .rank-4 .rank-number { background-color: #20c997; color: #fff; }
+        .rank-5 .rank-number { background-color: #6f42c1; color: #fff; }
+    </style>
+</head>
+<body>
+<!-- 导航栏 -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container-fluid">
+        <a class="navbar-brand" th:href="@{/dashboard}">纯净水进销存管理系统</a>
+        <div class="navbar-nav">
+            <a class="nav-link" th:href="@{/dashboard}">仪表板</a>
+            <a class="nav-link" th:href="@{/products}">产品管理</a>
+            <a class="nav-link" th:href="@{/purchases/list}">采购管理</a>
+            <a class="nav-link" th:href="@{/returns/list}">退货管理</a>
+            <a class="nav-link" th:href="@{/sales/list}">销售管理</a>
+            <a class="nav-link active" th:href="@{/customers/list}">客户管理</a>
+            <a class="nav-link" th:href="@{/customers/top}">客户排行</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid mt-4">
+    <!-- 标题 -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>客户消费排行榜</h2>
+        <a th:href="@{/customers/list}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> 返回客户列表
+        </a>
+    </div>
+
+    <!-- 筛选表单 -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form th:action="@{/customers/top}" method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">显示数量</label>
+                    <select class="form-select" name="limit" onchange="this.form.submit()">
+                        <option value="5" th:selected="${limit == 5}">前5名</option>
+                        <option value="10" th:selected="${limit == 10}">前10名</option>
+                        <option value="20" th:selected="${limit == 20}">前20名</option>
+                        <option value="50" th:selected="${limit == 50}">前50名</option>
+                    </select>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 客户排行 -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">客户消费金额排行榜</h5>
+        </div>
+        <div class="card-body">
+            <div class="list-group">
+                <!-- 修复这里：使用 th:with 避免在属性中直接比较 -->
+                <div th:each="customer, iter : ${customers}" th:with="index=${iter.index}">
+                    <div th:class="'rank-item d-flex align-items-center ' +
+                                 ${index < 5 ? 'rank-' + (index + 1) : ''}">
+                        <div class="rank-number">
+                            <span th:text="${index + 1}"></span>
+                        </div>
+                        <div class="flex-grow-1">
+                            <div class="fw-bold">
+                                <span th:text="${customer.name}"></span>
+                                <span class="badge bg-info ms-2" th:if="${customer.customerType}">
+                                    [[${customer.customerType}]]
+                                </span>
+                            </div>
+                            <div class="small text-muted">
+                                编号: <span th:text="${customer.customerCode}"></span>
+                                <span class="ms-2">
+                                    <i class="bi bi-telephone"></i>
+                                    <span th:text="${customer.phone ?: '未填写'}"></span>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <div class="fw-bold text-success">
+                                ￥<span th:text="${#numbers.formatDecimal(customer.totalPurchaseAmount, 0, 2)}"></span>
+                            </div>
+                            <div class="small text-muted">
+                                <i class="bi bi-cart-check"></i>
+                                <span th:text="${customer.totalPurchaseTimes}"></span> 次消费
+                            </div>
+                            <div class="small text-warning" th:if="${customer.points > 0}">
+                                <i class="bi bi-star"></i>
+                                <span th:text="${customer.points}"></span> 积分
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div th:if="${#lists.isEmpty(customers)}" class="text-center py-5 text-muted">
+                    <i class="bi bi-people" style="font-size: 3rem;"></i>
+                    <p class="mt-3">暂无客户消费数据</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 统计信息 -->
+    <div class="row mt-4">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h6 class="text-muted">总客户数</h6>
+                    <h3 th:text="${#lists.size(customers)}">0</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h6 class="text-muted">总消费金额</h6>
+                    <h3 class="text-success">
+                        ￥<span th:text="${#numbers.formatDecimal(#aggregates.sum(customers.![totalPurchaseAmount]), 0, 2)}">0.00</span>
+                    </h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h6 class="text-muted">平均消费金额</h6>
+                    <h3 class="text-primary">
+                        ￥<span th:text="${#numbers.formatDecimal(#aggregates.avg(customers.![totalPurchaseAmount]), 0, 2)}">0.00</span>
+                    </h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 返回按钮 -->
+    <div class="text-center mt-4">
+        <a th:href="@{/customers/list}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left me-2"></i> 返回客户列表
+        </a>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

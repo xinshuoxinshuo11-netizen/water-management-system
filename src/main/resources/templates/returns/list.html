@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>退货记录列表</title>
+    <!-- 引入CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- 引入jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- 引入Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</head>
+<body>
+<!-- 导航栏 -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container-fluid">
+        <a class="navbar-brand" th:href="@{/dashboard}">纯净水进销存管理系统</a>
+        <div class="navbar-nav">
+            <a class="nav-link" th:href="@{/dashboard}">仪表板</a>
+            <a class="nav-link" th:href="@{/products}">产品管理</a>
+            <a class="nav-link" th:href="@{/purchases/list}">采购管理</a>
+            <a class="nav-link active" th:href="@{/returns/list}">退货管理</a>
+            <a class="nav-link" th:href="@{/sales/list}">销售管理</a>
+            <a class="nav-link" th:href="@{/customers/list}">客户管理</a>
+            <a class="nav-link" th:href="@{/sales/statistics}">销售统计</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-12">
+            <!-- 成功/错误提示 -->
+            <div th:if="${success != null}" class="alert alert-success mb-4" role="alert">
+                [[${success}]]
+            </div>
+            <div th:if="${error != null}" class="alert alert-danger mb-4" role="alert">
+                [[${error}]]
+            </div>
+
+            <!-- 查询表单（新增退货单号输入框） -->
+            <div class="card mb-3">
+                <div class="card-body">
+                    <form th:action="@{/returns/list}" method="get" class="row g-3">
+                        <div class="col-md-2">
+                            <label class="form-label">退货单号</label>
+                            <input type="text" name="queryReturnNo" class="form-control"
+                                   th:value="${queryReturnNo}" placeholder="输入退货单号关键词">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">产品名称</label>
+                            <select name="queryProductId" class="form-select" th:value="${queryProductId}">
+                                <option value="">全部产品</option>
+                                <option th:each="product : ${products}"
+                                        th:value="${product.id}"
+                                        th:text="${product.productName}"
+                                        th:selected="${product.id == queryProductId}">
+                                    [[${product.productName}]]
+                                </option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">开始日期</label>
+                            <input type="date" name="queryStartDate" class="form-control"
+                                   th:value="${queryStartDate}">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">结束日期</label>
+                            <input type="date" name="queryEndDate" class="form-control"
+                                   th:value="${queryEndDate}">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">操作员</label>
+                            <input type="text" name="queryOperator" class="form-control"
+                                   th:value="${queryOperator}" placeholder="输入操作员关键词">
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary w-100">查询</button>
+                            <a th:href="@{/returns/list}" class="btn btn-outline-secondary w-100 ms-2">重置</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 新增按钮 -->
+            <div class="mb-3">
+                <a th:href="@{/returns/add}" class="btn btn-primary">新增退货记录</a>
+            </div>
+
+            <!-- 退货列表 -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">退货记录列表</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead>
+                            <tr>
+                                <th>序号</th>
+                                <th>退货单号</th>
+                                <th>产品名称</th>
+                                <th>退货数量</th>
+                                <th>单价(元)</th>
+                                <th>退货日期</th>
+                                <th>操作员</th>
+                                <th>操作</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="record, stat : ${returns}">
+                                <td>[[${stat.count}]]</td>
+                                <td>[[${record.returnNo}]]</td>
+                                <td>[[${record.product.productName}]]</td>
+                                <td>[[${record.returnQuantity}]]</td>
+                                <td>[[${record.unitPrice}]]</td>
+                                <td>[[${#temporals.format(record.returnDate, 'yyyy-MM-dd')}]]</td>
+                                <td>[[${record.operator ?: '未填写'}]]</td>
+                                <td>
+                                    <a th:href="@{/returns/view/{id}(id=${record.id})}" class="btn btn-sm btn-info">查看</a>
+                                    <a th:href="@{/returns/edit/{id}(id=${record.id})}" class="btn btn-sm btn-warning">编辑</a>
+                                    <button class="btn btn-sm btn-danger"
+                                            th:if="${record.id != null}"
+                                            th:onclick="deleteRecord('[[${record.id}]]')">删除</button>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(returns)}">
+                                <td colspan="8" class="text-center text-muted">暂无退货记录</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 删除确认弹窗 -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteModalLabel">确认删除</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                确定要删除该退货记录吗？删除后无法恢复！
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-danger" id="confirmDelete">确认删除</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 初始化变量
+    let deleteId = 0;
+    // 初始化模态框
+    const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+
+    // 打开删除弹窗
+    function deleteRecord(id) {
+        if (!id || id.trim() === '') {
+            alert('无效的记录ID：ID为空，请刷新页面重试');
+            return;
+        }
+        const parsedId = parseInt(id.trim());
+        if (isNaN(parsedId) || parsedId <= 0) {
+            alert(`无效的记录ID：${id}（必须为正整数），请刷新页面重试`);
+            return;
+        }
+        deleteId = parsedId;
+        deleteModal.show();
+        console.log("待删除ID（已校验）：", deleteId);
+    }
+
+    // 确认删除按钮点击事件
+    $(document).on('click', '#confirmDelete', function() {
+        deleteModal.hide();
+
+        if (deleteId <= 0) {
+            alert(`无效的记录ID：${deleteId}（必须为正整数）`);
+            return;
+        }
+
+        const deleteUrl = `/returns/delete/${deleteId}`;
+        console.log("最终请求URL：", deleteUrl);
+
+        $.ajax({
+            url: deleteUrl,
+            type: 'POST',
+            dataType: 'json',
+            success: function(res) {
+                console.log("删除接口返回：", res);
+                if (res.code === 200 && res.msg === 'success') {
+                    location.reload();
+                } else {
+                    alert('删除失败：' + res.msg);
+                }
+            },
+            error: function(xhr, status, error) {
+                let errorMsg = '删除请求失败！';
+                if (xhr.status === 400) {
+                    errorMsg += ` 400错误（请求参数非法）：${xhr.responseJSON?.msg || '参数错误'}`;
+                } else if (xhr.status === 403) {
+                    errorMsg += ' 403错误（权限不足）：请检查权限配置';
+                } else if (xhr.status === 404) {
+                    errorMsg += ' 404错误（接口不存在）：请检查前后端路径是否一致';
+                } else if (xhr.status === 500) {
+                    errorMsg += ` 500错误（服务器内部异常）：${xhr.responseJSON?.msg || '后端处理失败'}`;
+                } else {
+                    errorMsg += ` 未知错误：状态码${xhr.status}，原因：${error}`;
+                }
+                alert(errorMsg);
+                console.error('请求错误详情：', {
+                    deleteId: deleteId,
+                    requestUrl: deleteUrl,
+                    statusCode: xhr.status,
+                    responseJSON: xhr.responseJSON,
+                    errorReason: error
+                });
+            }
+        });
+    });
+
+    // 弹窗关闭时重置ID
+    $('#deleteModal').on('hidden.bs.modal', function() {
+        deleteId = 0;
+    });
+</script>
+</body>
+</html>

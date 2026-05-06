@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./mvnw compile:*)",
+      "Bash(mvn --version)",
+      "Bash(java --version)",
+      "Bash(mvn compile:*)",
+      "Bash(mysql --version)",
+      "Bash(mysqladmin ping:*)",
+      "Bash(mysql:*)",
+      "Bash(mvn spring-boot:run)",
+      "Bash(mvn spring-boot:run -Dmaven.test.skip=true)",
+      "Bash(netstat -ano)",
+      "Bash(taskkill:*)",
+      "Bash(gh repo:*)",
+      "Bash(cd /tmp)",
+      "Bash(unzip -o gh.zip -d gh_extract)",
+      "Bash(mkdir -p ~/bin)",
+      "Bash(cp /tmp/gh_extract/bin/gh.exe ~/bin/gh)",
+      "Bash(export PATH=\"$HOME/bin:$PATH\")",
+      "Bash(gh --version)",
+      "Bash(gh auth:*)"
+    ]
+  }
+}

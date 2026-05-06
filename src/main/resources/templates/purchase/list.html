@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>采购记录</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
+</head>
+<body>
+<!-- 导航栏 -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container-fluid">
+        <a class="navbar-brand" th:href="@{/dashboard}">纯净水进销存管理系统</a>
+        <div class="navbar-nav">
+            <a class="nav-link" th:href="@{/dashboard}">仪表板</a>
+            <a class="nav-link" th:href="@{/products}">产品管理</a>
+            <a class="nav-link active" th:href="@{/purchases/list}">采购管理</a>
+            <a class="nav-link" th:href="@{/returns/list}">退货管理</a>
+            <a class="nav-link" th:href="@{/sales/list}">销售管理</a>
+            <a class="nav-link active" th:href="@{/customers/list}">客户管理</a>
+            <a class="nav-link active" th:href="@{/sales/statistics}">销售统计</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid mt-4">
+    <!-- 标题和添加按钮 -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>采购记录</h2>
+        <a th:href="@{/purchases/add}" class="btn btn-success">
+            <i class="bi bi-plus-circle"></i> 采购入库
+        </a>
+    </div>
+
+    <!-- 采购记录表格 -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">采购记录列表</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                    <tr>
+                        <th>采购单号</th>
+                        <th>产品名称</th>
+                        <th>供应商</th>
+                        <th>采购数量</th>
+                        <th>单价(元)</th>
+                        <th>总金额(元)</th>
+                        <th>采购日期</th>
+                        <th>操作员</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <!-- 修复的语法：使用更安全的写法 -->
+                    <tr th:if="${purchases != null}" th:each="purchase : ${purchases}">
+                        <td>CG<span th:text="${purchase.id}"></span></td>
+                        <td th:text="${purchase.product?.productName} ?: '未知产品'">产品名</td>
+                        <td>
+                                    <span th:if="${purchase.supplierName}"
+                                          th:text="${purchase.supplierName}">供应商</span>
+                            <span th:unless="${purchase.supplierName}"
+                                  class="text-muted">未填写</span>
+                        </td>
+                        <td th:text="${purchase.purchaseQuantity}">100</td>
+                        <td th:text="${purchase.unitPrice}">0.00</td>
+                        <td th:text="${purchase.totalAmount}">0.00</td>
+                        <td th:text="${purchase.purchaseDate}">日期</td>
+                        <td>
+                                    <span th:if="${purchase.operator}"
+                                          th:text="${purchase.operator}">操作员</span>
+                            <span th:unless="${purchase.operator}"
+                                  class="text-muted">系统</span>
+                        </td>
+                        <td>
+                            <!-- 修复查看按钮 -->
+                            <a th:href="@{'/purchases/view/' + ${purchase.id}}"
+                               class="btn btn-sm btn-info" title="查看详情">
+                                <i class="bi bi-eye"></i> 查看
+                            </a>
+                            <a th:href="@{'/purchases/delete/' + ${purchase.id}}"
+                               class="btn btn-sm btn-danger ms-1"
+                               onclick="return confirm('确定要删除这条采购记录吗？库存将相应减少！')">
+                                <i class="bi bi-trash"></i> 删除
+                            </a>
+                        </td>
+                    </tr>
+                    <!-- 没有数据的情况 -->
+                    <tr th:if="${purchases == null or #lists.isEmpty(purchases)}">
+                        <td colspan="9" class="text-center text-muted">
+                            暂无采购记录，请点击"采购入库"按钮添加第一条记录
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

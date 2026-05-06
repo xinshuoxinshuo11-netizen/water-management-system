@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>销售出库</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        .customer-select-section {
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .customer-option {
+            cursor: pointer;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-bottom: 5px;
+            transition: background-color 0.2s;
+        }
+        .customer-option:hover {
+            background-color: #f8f9fa;
+        }
+        .customer-option.selected {
+            background-color: #e7f1ff;
+            border-left: 4px solid #0d6efd;
+        }
+        .info-alert {
+            border-radius: 8px;
+        }
+        #newCustomerForm {
+            border: 1px dashed #dee2e6;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+<!-- 导航栏 -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container-fluid">
+        <a class="navbar-brand" th:href="@{/dashboard}">纯净水进销存管理系统</a>
+        <div class="navbar-nav">
+            <a class="nav-link" th:href="@{/dashboard}">仪表板</a>
+            <a class="nav-link" th:href="@{/products}">产品管理</a>
+            <a class="nav-link" th:href="@{/purchases/list}">采购管理</a>
+            <a class="nav-link" th:href="@{/returns/list}">退货管理</a>
+            <a class="nav-link" th:href="@{/sales/list}">销售管理</a>
+            <a class="nav-link active" th:href="@{/customers/list}">客户管理</a>
+            <a class="nav-link active" th:href="@{/sales/statistics}">销售统计</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">销售出库</h4>
+                </div>
+                <div class="card-body">
+                    <form th:action="@{/sales/add}" method="post" id="saleForm" onsubmit="return validateForm()">
+                        <!-- 客户信息 -->
+                        <div class="mb-4">
+                            <h5>1. 选择客户</h5>
+                            <div class="customer-select-section">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label">选择现有客户</label>
+                                            <select class="form-select" id="customerSelect" onchange="onCustomerSelect()">
+                                                <option value="">-- 请选择客户 --</option>
+                                                <option th:each="customer : ${customers}"
+                                                        th:value="${customer.id}"
+                                                        th:text="${customer.name + ' (' + customer.phone + ')'}">
+                                                </option>
+                                            </select>
+                                        </div>
+                                        <div id="customerInfo" class="alert alert-info info-alert" style="display: none;">
+                                            <strong>客户信息:</strong>
+                                            <div id="customerDetails"></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label">或输入新客户</label>
+                                            <input type="text" class="form-control" id="newCustomerName"
+                                                   name="customerName" placeholder="输入客户姓名">
+                                        </div>
+                                        <div class="form-text">
+                                            如果客户不存在，可以直接输入客户姓名，系统会创建临时客户记录
+                                        </div>
+                                    </div>
+                                </div>
+                                <input type="hidden" id="customerId" name="customerId">
+                            </div>
+                        </div>
+
+                        <!-- 产品选择 -->
+                        <div class="mb-4">
+                            <h5>2. 选择产品</h5>
+                            <select class="form-select" id="productSelect" name="productId" required onchange="onProductSelect()">
+                                <option value="">-- 请选择产品 --</option>
+                                <option th:each="product : ${products}"
+                                        th:value="${product.id}"
+                                        th:text="${product.productCode + ' - ' + product.productName + ' (库存: ' + product.stockQuantity + ')'}"
+                                        th:data-stock="${product.stockQuantity}"
+                                        th:data-purchase-price="${product.purchasePrice}"
+                                        th:data-selling-price="${product.sellingPrice}">
+                                </option>
+                            </select>
+                            <div class="mt-2" id="productInfo" style="display: none;">
+                                <div class="alert alert-info info-alert">
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <strong>当前库存:</strong> <span id="currentStock">0</span>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <strong>进价:</strong> <span id="productPurchasePrice">0.00</span>元
+                                        </div>
+                                        <div class="col-md-4">
+                                            <strong>建议售价:</strong> <span id="productSellingPrice">0.00</span>元
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 销售信息 -->
+                        <div class="mb-4">
+                            <h5>3. 填写销售信息</h5>
+                            <div class="row">
+                                <div class="col-md-3 mb-3">
+                                    <label for="saleQuantity" class="form-label">销售数量 *</label>
+                                    <input type="number" class="form-control" id="saleQuantity"
+                                           name="saleQuantity" required min="1" value="1" oninput="calculateTotal()">
+                                    <div class="form-text text-danger" id="stockWarning" style="display: none;"></div>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label for="unitPrice" class="form-label">单价(元) *</label>
+                                    <input type="number" step="0.01" class="form-control" id="unitPrice"
+                                           name="unitPrice" required min="0" placeholder="0.00" oninput="calculateTotal()">
+                                    <div class="form-text text-danger" id="priceWarning" style="display: none;"></div>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label for="totalAmount" class="form-label">总金额(元)</label>
+                                    <input type="text" class="form-control" id="totalAmount" readonly>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label for="saleDate" class="form-label">销售日期</label>
+                                    <input type="date" class="form-control" id="saleDate" name="saleDate"
+                                           th:value="${today}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 配送信息 -->
+                        <div class="mb-4">
+                            <h5>4. 配送信息（可选）</h5>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="deliveryAddress" class="form-label">收货地址</label>
+                                    <textarea class="form-control" id="deliveryAddress" name="deliveryAddress"
+                                              rows="2" placeholder="请输入收货地址"></textarea>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label for="deliveryPerson" class="form-label">收货人</label>
+                                    <input type="text" class="form-control" id="deliveryPerson"
+                                           name="deliveryPerson" placeholder="收货人姓名">
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label for="deliveryPhone" class="form-label">联系电话</label>
+                                    <input type="tel" class="form-control" id="deliveryPhone"
+                                           name="deliveryPhone" placeholder="联系电话">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 其他信息 -->
+                        <div class="mb-4">
+                            <h5>5. 其他信息</h5>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="operator" class="form-label">操作员</label>
+                                    <input type="text" class="form-control" id="operator"
+                                           name="operator" placeholder="输入操作员姓名">
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="remark" class="form-label">备注</label>
+                                <textarea class="form-control" id="remark" name="remark"
+                                          rows="3" placeholder="可填写销售相关备注信息"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- 按钮 -->
+                        <div class="d-flex justify-content-between">
+                            <a th:href="@{/sales/list}" class="btn btn-secondary">
+                                <i class="bi bi-arrow-left"></i> 返回列表
+                            </a>
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check-circle"></i> 提交销售
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 全局变量
+    let currentProductId = null;
+
+    // 计算总金额
+    function calculateTotal() {
+        const quantity = $('#saleQuantity').val();
+        const unitPrice = $('#unitPrice').val();
+        if (quantity && unitPrice) {
+            const total = (quantity * unitPrice).toFixed(2);
+            $('#totalAmount').val(total + ' 元');
+        }
+        validateStock();
+        validatePrice();
+    }
+
+    // 产品选择事件
+    function onProductSelect() {
+        const selectedOption = $('#productSelect').find('option:selected');
+        const stock = selectedOption.data('stock');
+        const purchasePrice = selectedOption.data('purchasePrice');
+        const sellingPrice = selectedOption.data('sellingPrice');
+        currentProductId = selectedOption.val();
+
+        if (stock !== undefined && currentProductId) {
+            $('#productInfo').show();
+            $('#currentStock').text(stock);
+            $('#productPurchasePrice').text(purchasePrice);
+            $('#productSellingPrice').text(sellingPrice);
+
+            // 自动填充建议售价
+            if (!$('#unitPrice').val()) {
+                $('#unitPrice').val(sellingPrice);
+            }
+            calculateTotal();
+        } else {
+            $('#productInfo').hide();
+            currentProductId = null;
+        }
+    }
+
+    // 客户选择事件
+    function onCustomerSelect() {
+        const customerId = $('#customerSelect').val();
+        $('#customerId').val(customerId);
+
+        if (customerId) {
+            // 如果有选择现有客户，清空新客户输入
+            $('#newCustomerName').val('');
+
+            // 显示客户信息
+            $.ajax({
+                url: '/sales/api/customers',
+                type: 'GET',
+                success: function(customers) {
+                    const customer = customers.find(c => c.id == customerId);
+                    if (customer) {
+                        let details = `<div>姓名: ${customer.name}</div>`;
+                        if (customer.phone) details += `<div>电话: ${customer.phone}</div>`;
+                        if (customer.address) details += `<div>地址: ${customer.address}</div>`;
+                        if (customer.contactPerson) details += `<div>联系人: ${customer.contactPerson}</div>`;
+                        $('#customerDetails').html(details);
+                        $('#customerInfo').show();
+
+                        // 自动填充配送信息
+                        if (customer.address && !$('#deliveryAddress').val()) {
+                            $('#deliveryAddress').val(customer.address);
+                        }
+                        if (customer.contactPerson && !$('#deliveryPerson').val()) {
+                            $('#deliveryPerson').val(customer.contactPerson);
+                        }
+                        if (customer.phone && !$('#deliveryPhone').val()) {
+                            $('#deliveryPhone').val(customer.phone);
+                        }
+                    }
+                }
+            });
+        } else {
+            $('#customerInfo').hide();
+        }
+    }
+
+    // 验证库存
+    function validateStock() {
+        const quantity = $('#saleQuantity').val();
+
+        if (!currentProductId || !quantity) {
+            $('#stockWarning').hide();
+            return false;
+        }
+
+        $.ajax({
+            url: '/sales/api/validate-stock',
+            type: 'GET',
+            data: {
+                productId: currentProductId,
+                quantity: quantity
+            },
+            success: function(result) {
+                if (result.success) {
+                    if (result.valid) {
+                        $('#stockWarning').hide();
+                    } else {
+                        $('#stockWarning').show().text(result.message);
+                    }
+                } else {
+                    $('#stockWarning').show().text(result.message);
+                }
+            }
+        });
+    }
+
+    // 验证价格
+    function validatePrice() {
+        const unitPrice = $('#unitPrice').val();
+
+        if (!currentProductId || !unitPrice) {
+            $('#priceWarning').hide();
+            return false;
+        }
+
+        $.ajax({
+            url: '/sales/api/validate-price',
+            type: 'GET',
+            data: {
+                productId: currentProductId,
+                unitPrice: unitPrice
+            },
+            success: function(result) {
+                if (result.success) {
+                    if (result.valid) {
+                        $('#priceWarning').hide();
+                    } else {
+                        $('#priceWarning').show().text(result.message);
+                    }
+                } else {
+                    $('#priceWarning').show().text(result.message);
+                }
+            }
+        });
+    }
+    // 修改 onProductSelect 函数
+    function onProductSelect() {
+        const selectedOption = $('#productSelect').find('option:selected');
+        const stock = selectedOption.data('stock');
+        const purchasePrice = selectedOption.data('purchase-price');  // 注意属性名要一致
+        const sellingPrice = selectedOption.data('selling-price');    // 注意属性名要一致
+        currentProductId = selectedOption.val();
+
+        if (stock !== undefined && currentProductId) {
+            $('#productInfo').show();
+            $('#currentStock').text(stock);
+            $('#productPurchasePrice').text(purchasePrice);
+            $('#productSellingPrice').text(sellingPrice);
+
+            // 自动填充建议售价
+            if (!$('#unitPrice').val() && sellingPrice) {
+                $('#unitPrice').val(sellingPrice);
+            }
+            calculateTotal();
+
+            // 验证当前选择的数量
+            validateStock();
+        } else {
+            $('#productInfo').hide();
+            currentProductId = null;
+        }
+    }
+
+    // 修改 validateStock 函数
+    function validateStock() {
+        const quantity = $('#saleQuantity').val();
+
+        if (!currentProductId || !quantity) {
+            $('#stockWarning').hide();
+            return false;
+        }
+
+        $.ajax({
+            url: '/sales/api/validate-stock',
+            type: 'GET',
+            data: {
+                productId: currentProductId,
+                quantity: quantity
+            },
+            success: function(result) {
+                if (result.success) {
+                    if (result.valid) {
+                        $('#stockWarning').hide();
+                    } else {
+                        $('#stockWarning').show().text(result.message || '库存不足');
+                    }
+                } else {
+                    $('#stockWarning').show().text(result.message || '库存验证失败');
+                }
+            },
+            error: function() {
+                $('#stockWarning').show().text('库存验证服务异常');
+            }
+        });
+    }
+    // 表单验证
+    function validateForm() {
+        const productId = $('#productSelect').val();
+        const quantity = $('#saleQuantity').val();
+        const price = $('#unitPrice').val();
+        const customerId = $('#customerId').val();
+        const customerName = $('#newCustomerName').val();
+
+        if (!productId) {
+            alert('请选择产品！');
+            return false;
+        }
+
+        if (!quantity || quantity <= 0) {
+            alert('销售数量必须大于0！');
+            return false;
+        }
+
+        if (!price || price <= 0) {
+            alert('销售单价必须大于0！');
+            return false;
+        }
+
+        if (!customerId && (!customerName || customerName.trim() === '')) {
+            alert('请选择客户或输入客户姓名！');
+            return false;
+        }
+
+        // 检查库存警告
+        if ($('#stockWarning').is(':visible')) {
+            return confirm('库存不足，是否继续提交？');
+        }
+
+        // 检查价格警告
+        if ($('#priceWarning').is(':visible')) {
+            return confirm('价格异常，是否继续提交？');
+        }
+
+        return true;
+    }
+
+    // 页面加载逻辑
+    $(document).ready(function() {
+        calculateTotal();
+
+        // 监听新客户姓名输入
+        $('#newCustomerName').on('input', function() {
+            if ($(this).val().trim() !== '') {
+                $('#customerSelect').val('');
+                $('#customerId').val('');
+                $('#customerInfo').hide();
+            }
+        });
+    });
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

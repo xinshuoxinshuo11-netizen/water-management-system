@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>编辑客户</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
+    <style>
+        .form-card {
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            border: none;
+        }
+        .form-card .card-header {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+            color: #333;
+            border-radius: 12px 12px 0 0 !important;
+        }
+        .customer-info {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+<!-- 导航栏 -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container-fluid">
+        <a class="navbar-brand" th:href="@{/dashboard}">纯净水进销存管理系统</a>
+        <div class="navbar-nav">
+            <a class="nav-link" th:href="@{/dashboard}">仪表板</a>
+            <a class="nav-link" th:href="@{/products}">产品管理</a>
+            <a class="nav-link" th:href="@{/purchases/list}">采购管理</a>
+            <a class="nav-link" th:href="@{/returns/list}">退货管理</a>
+            <a class="nav-link" th:href="@{/sales/list}">销售管理</a>
+            <a class="nav-link active" th:href="@{/customers/list}">客户管理</a>
+
+            <a class="nav-link active" th:href="@{/sales/statistics}">销售统计</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <!-- 错误提示 -->
+            <div th:if="${error != null}" class="alert alert-danger mb-4" role="alert">
+                [[${error}]]
+            </div>
+
+            <div class="card form-card">
+                <div class="card-header text-center">
+                    <h4 class="mb-0">编辑客户信息</h4>
+                </div>
+                <div class="card-body">
+                    <!-- 客户统计信息 -->
+                    <div class="customer-info">
+                        <div class="row text-center">
+                            <div class="col-4">
+                                <div class="text-primary fw-bold fs-4">
+                                    ￥[[${#numbers.formatDecimal(customer.totalPurchaseAmount, 0, 0)}]]
+                                </div>
+                                <div class="text-muted small">累计消费</div>
+                            </div>
+                            <div class="col-4">
+                                <div class="text-success fw-bold fs-4">
+                                    [[${customer.totalPurchaseTimes}]]
+                                </div>
+                                <div class="text-muted small">消费次数</div>
+                            </div>
+                            <div class="col-4">
+                                <div class="text-warning fw-bold fs-4">
+                                    [[${customer.points}]]
+                                </div>
+                                <div class="text-muted small">积分</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form th:action="@{/customers/update}" method="post" onsubmit="return validateForm()">
+                        <!-- 隐藏ID -->
+                        <input type="hidden" name="id" th:value="${customer.id}">
+
+                        <!-- 基本信息 -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="customerCode" class="form-label required-label">客户编号</label>
+                                <input type="text" class="form-control" id="customerCode"
+                                       name="customerCode" th:value="${customer.customerCode}" required>
+                                <div class="form-text">客户唯一编号，不可重复</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="name" class="form-label required-label">客户姓名</label>
+                                <input type="text" class="form-control" id="name"
+                                       name="name" th:value="${customer.name}" required>
+                            </div>
+                        </div>
+
+                        <!-- 联系信息 -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="phone" class="form-label">联系电话</label>
+                                <input type="tel" class="form-control" id="phone"
+                                       name="phone" th:value="${customer.phone}" placeholder="如: 13800138000">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="email" class="form-label">电子邮箱</label>
+                                <input type="email" class="form-control" id="email"
+                                       name="email" th:value="${customer.email}" placeholder="如: customer@example.com">
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="address" class="form-label">联系地址</label>
+                            <textarea class="form-control" id="address" name="address"
+                                      rows="2" placeholder="请输入详细地址"
+                                      th:text="${customer.address}"></textarea>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="contactPerson" class="form-label">联系人</label>
+                                <input type="text" class="form-control" id="contactPerson"
+                                       name="contactPerson" th:value="${customer.contactPerson}" placeholder="如: 李四">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="customerType" class="form-label">客户类型</label>
+                                <select class="form-select" id="customerType" name="customerType">
+                                    <option value="">请选择客户类型</option>
+                                    <option value="个人客户" th:selected="${customer.customerType == '个人客户'}">个人客户</option>
+                                    <option value="企业客户" th:selected="${customer.customerType == '企业客户'}">企业客户</option>
+                                    <option value="代理商" th:selected="${customer.customerType == '代理商'}">代理商</option>
+                                    <option value="经销商" th:selected="${customer.customerType == '经销商'}">经销商</option>
+                                    <option value="合作伙伴" th:selected="${customer.customerType == '合作伙伴'}">合作伙伴</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- 备注 -->
+                        <div class="mb-3">
+                            <label for="remark" class="form-label">备注</label>
+                            <textarea class="form-control" id="remark" name="remark"
+                                      rows="4" placeholder="可填写客户的特殊要求、偏好等信息"
+                                      th:text="${customer.remark}"></textarea>
+                        </div>
+
+                        <!-- 按钮 -->
+                        <div class="d-flex justify-content-between mt-4">
+                            <a th:href="@{/customers/list}" class="btn btn-secondary">
+                                <i class="bi bi-arrow-left"></i> 返回列表
+                            </a>
+                            <button type="submit" class="btn btn-warning">
+                                <i class="bi bi-pencil-square"></i> 更新客户信息
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 表单验证
+    function validateForm() {
+        const customerCode = $('#customerCode').val();
+        const name = $('#name').val();
+        const phone = $('#phone').val();
+
+        if (!customerCode || customerCode.trim() === '') {
+            alert('请输入客户编号！');
+            $('#customerCode').focus();
+            return false;
+        }
+
+        if (!name || name.trim() === '') {
+            alert('请输入客户姓名！');
+            $('#name').focus();
+            return false;
+        }
+
+        // 验证手机号格式（可选）
+        if (phone && !/^1[3-9]\d{9}$/.test(phone)) {
+            if (!confirm('手机号格式可能不正确，是否继续？')) {
+                $('#phone').focus();
+                return false;
+            }
+        }
+
+        return true;
+    }
+</script>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

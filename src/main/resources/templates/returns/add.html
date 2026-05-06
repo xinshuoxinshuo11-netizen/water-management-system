@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>新增退货</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body>
+<!-- 导航栏 -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+  <div class="container-fluid">
+    <a class="navbar-brand" th:href="@{/dashboard}">纯净水进销存管理系统</a>
+    <div class="navbar-nav">
+      <a class="nav-link" th:href="@{/dashboard}">仪表板</a>
+      <a class="nav-link" th:href="@{/products}">产品管理</a>
+      <a class="nav-link" th:href="@{/purchases/list}">采购管理</a>
+      <a class="nav-link active" th:href="@{/returns/list}">退货管理</a>
+      <a class="nav-link" th:href="@{/sales/list}">销售管理</a>
+      <a class="nav-link" th:href="@{/customers/list}">客户管理</a>
+      <a class="nav-link" th:href="@{/sales/statistics}">销售统计</a>
+    </div>
+  </div>
+</nav>
+
+<div class="container mt-4">
+  <div class="row justify-content-center">
+    <div class="col-md-10">
+      <!-- 错误提示 -->
+      <div th:if="${errorMsg != null}" class="alert alert-danger mb-4" role="alert">
+        [[${errorMsg}]]
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h4 class="mb-0">新增退货记录</h4>
+        </div>
+        <div class="card-body">
+          <form th:action="@{/returns/save}" method="post" onsubmit="return checkForm()">
+            <!-- 核心：销售单选择（必填） -->
+            <div class="mb-4">
+              <label class="form-label fw-bold">关联销售单 <span class="text-danger">*</span></label>
+              <select class="form-select" id="saleSelect" name="saleId" required
+                      th:value="${returnRecord.saleRecord != null ? returnRecord.saleRecord.id : ''}">
+                <option value="">-- 请选择销售单 --</option>
+                <option th:each="sale : ${saleRecords}"
+                        th:value="${sale.id}"
+                        th:text="${sale.saleNo + ' - ' + sale.product.productName + ' (数量: ' + sale.saleQuantity + ')'}"
+                        th:selected="${returnRecord.saleRecord != null && returnRecord.saleRecord.id == sale.id}"
+                        th:data-product-id="${sale.product.id}"
+                        th:data-unit-price="${sale.unitPrice}">
+                </option>
+              </select>
+              <div class="form-text text-muted">退货产品必须与销售单产品一致</div>
+            </div>
+
+            <!-- 产品选择（隐藏域传递productId + 展示用） -->
+            <div class="mb-4">
+              <label class="form-label fw-bold">退货产品 <span class="text-danger">*</span></label>
+              <!-- 展示产品名称 -->
+              <input type="text" id="productName" class="form-control" readonly
+                     th:value="${returnRecord.product != null ? returnRecord.product.productName : ''}">
+              <!-- 隐藏域：传递productId（关键修复） -->
+              <input type="hidden" id="productId" name="productId"
+                     th:value="${returnRecord.product != null ? returnRecord.product.id : ''}">
+            </div>
+
+            <!-- 退货数量 -->
+            <div class="mb-4">
+              <label for="returnQuantity" class="form-label fw-bold">退货数量 <span class="text-danger">*</span></label>
+              <input type="number" class="form-control" id="returnQuantity" name="returnQuantity"
+                     required min="1" th:value="${returnRecord.returnQuantity != null ? returnRecord.returnQuantity : 1}">
+              <div id="quantityTip" class="form-text text-muted mt-1">退货数量不能超过销售单剩余可退数量</div>
+            </div>
+
+            <!-- 单价 -->
+            <div class="mb-4">
+              <label for="unitPrice" class="form-label fw-bold">单价(元) <span class="text-danger">*</span></label>
+              <input type="number" step="0.01" class="form-control" id="unitPrice" name="unitPrice"
+                     required min="0" th:value="${returnRecord.unitPrice != null ? returnRecord.unitPrice : ''}">
+            </div>
+
+            <!-- 退货日期 -->
+            <div class="mb-4">
+              <label for="returnDate" class="form-label fw-bold">退货日期 <span class="text-danger">*</span></label>
+              <input type="date" class="form-control" id="returnDate" name="returnDate"
+                     th:value="${today}" required>
+            </div>
+
+            <!-- 退货原因 -->
+            <div class="mb-4">
+              <label for="reason" class="form-label fw-bold">退货原因</label>
+              <textarea class="form-control" id="reason" name="reason" rows="3"
+                        placeholder="请填写退货原因" th:text="${returnRecord.reason != null ? returnRecord.reason : ''}"></textarea>
+            </div>
+
+            <!-- 操作员 -->
+            <div class="mb-4">
+              <label for="operator" class="form-label fw-bold">操作员</label>
+              <input type="text" class="form-control" id="operator" name="operator"
+                     placeholder="输入操作员姓名" th:value="${returnRecord.operator != null ? returnRecord.operator : ''}">
+            </div>
+
+            <!-- 备注 -->
+            <div class="mb-4">
+              <label for="remark" class="form-label fw-bold">备注</label>
+              <textarea class="form-control" id="remark" name="remark" rows="2"
+                        placeholder="可填写退货相关备注信息" th:text="${returnRecord.remark != null ? returnRecord.remark : ''}"></textarea>
+            </div>
+
+            <!-- 按钮 -->
+            <div class="d-flex justify-content-between">
+              <a th:href="@{/returns/list}" class="btn btn-secondary">返回列表</a>
+              <button type="submit" class="btn btn-success">提交退货</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 销售单选择后自动填充产品和单价（关键修复：更新隐藏域的productId）
+  $(function() {
+    $('#saleSelect').change(function() {
+      const selectedOption = $(this).find('option:selected');
+      const productId = selectedOption.data('product-id');
+      const productName = selectedOption.text().split(' - ')[1]?.split(' (')[0] || '';
+      const unitPrice = selectedOption.data('unit-price');
+
+      // 更新产品名称展示和隐藏域的productId
+      if (productId) {
+        $('#productName').val(productName);
+        $('#productId').val(productId); // 关键：设置隐藏域的productId
+      } else {
+        $('#productName').val('');
+        $('#productId').val('');
+      }
+
+      // 自动填充单价
+      if (unitPrice) {
+        $('#unitPrice').val(unitPrice);
+      } else {
+        $('#unitPrice').val('');
+      }
+
+      // 更新数量提示
+      updateQuantityTip();
+    });
+
+    // 初始化（如果有预填的销售单）
+    if ($('#saleSelect').val()) {
+      $('#saleSelect').trigger('change');
+    }
+  });
+
+  // 校验表单
+  function checkForm() {
+    const saleId = $('#saleSelect').val();
+    const productId = $('#productId').val(); // 从隐藏域获取
+    const quantity = parseInt($('#returnQuantity').val());
+    const price = $('#unitPrice').val();
+
+    if (!saleId) {
+      alert('请选择关联销售单！');
+      return false;
+    }
+
+    if (!productId) {
+      alert('请先选择销售单以自动填充产品！');
+      return false;
+    }
+
+    if (isNaN(quantity) || quantity <= 0) {
+      alert('退货数量必须大于0！');
+      return false;
+    }
+
+    if (price <= 0) {
+      alert('单价必须大于0！');
+      return false;
+    }
+
+    return true;
+  }
+
+  // 更新数量提示
+  function updateQuantityTip() {
+    const selectedOption = $('#saleSelect').find('option:selected');
+    if (selectedOption.val()) {
+      const saleQuantity = selectedOption.text().match(/数量: (\d+)/)[1];
+      $('#quantityTip').text(`该销售单已售${saleQuantity}，退货数量不能超过此值`);
+    } else {
+      $('#quantityTip').text('退货数量不能超过销售单剩余可退数量');
+    }
+  }
+</script>
+</body>
+</html>

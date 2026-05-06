@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>供应商管理系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.1.3/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --secondary-color: #3a0ca3;
+            --success-color: #4cc9f0;
+            --light-bg: #f8f9fa;
+            --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            --hover-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        }
+
+        body {
+            background-color: #f5f7fb;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .header-container {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 1.5rem 0;
+            border-radius: 0 0 12px 12px;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 12px rgba(67, 97, 238, 0.2);
+            position: relative;
+        }
+
+        .page-title {
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            font-size: 1.8rem;
+        }
+
+        .page-subtitle {
+            opacity: 0.9;
+            font-size: 1rem;
+            margin: 0;
+        }
+
+        .btn-back {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 6px;
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s ease;
+            text-decoration: none;
+        }
+
+        .btn-back:hover {
+            background-color: rgba(255, 255, 255, 0.3);
+            color: white;
+            transform: translateY(-50%) translateX(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .search-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 2rem;
+            border: none;
+        }
+
+        .search-card h5 {
+            color: var(--primary-color);
+            font-weight: 600;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.1rem;
+        }
+
+        .table-container {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 2rem;
+        }
+
+        .table-header {
+            background-color: #f8f9fa;
+            padding: 1.2rem 1.5rem;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .table-header h5 {
+            margin: 0;
+            font-weight: 600;
+            color: #333;
+            font-size: 1.1rem;
+        }
+
+        .table thead {
+            background-color: #f1f5fd;
+        }
+
+        .table thead th {
+            border-top: none;
+            border-bottom: 2px solid #e0e7ff;
+            font-weight: 600;
+            color: #4a5568;
+            padding: 1rem 1.5rem;
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+
+        .table tbody td {
+            padding: 1rem 1.5rem;
+            vertical-align: middle;
+            border-color: #f1f5fd;
+            font-size: 0.9rem;
+        }
+
+        .table tbody tr {
+            transition: all 0.2s ease;
+        }
+
+        .table tbody tr:hover {
+            background-color: #f9fafe;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .badge-status {
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            font-weight: 500;
+            font-size: 0.8rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .badge-active {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+
+        .badge-inactive {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+
+        .btn-custom {
+            border-radius: 6px;
+            padding: 0.4rem 0.8rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            white-space: nowrap;
+            text-decoration: none;
+        }
+
+        .btn-view {
+            background-color: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+        }
+
+        .btn-view:hover {
+            background-color: #bae6fd;
+            color: #0369a1;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(3, 105, 161, 0.1);
+        }
+
+        .btn-edit {
+            background-color: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fde68a;
+        }
+
+        .btn-edit:hover {
+            background-color: #fde68a;
+            color: #92400e;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(146, 64, 14, 0.1);
+        }
+
+        .btn-add {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 0.6rem 1.2rem;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            border: none;
+            text-decoration: none;
+        }
+
+        .btn-add:hover {
+            background-color: var(--secondary-color);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(67, 97, 238, 0.3);
+        }
+
+        .btn-search {
+            background-color: #10b981;
+            color: white;
+            padding: 0.6rem 1.2rem;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            border: none;
+        }
+
+        .btn-search:hover {
+            background-color: #0da271;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .form-control, .form-select {
+            border-radius: 6px;
+            border: 1px solid #d1d5db;
+            padding: 0.6rem 0.75rem;
+            transition: all 0.2s ease;
+            font-size: 0.9rem;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+        }
+
+        .form-label {
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 0.3rem;
+        }
+
+        .alert-custom {
+            border-radius: 10px;
+            border: none;
+            padding: 1rem 1.25rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            margin-bottom: 1.5rem;
+        }
+
+        .alert-success {
+            background-color: #d1fae5;
+            color: #065f46;
+            border-left: 4px solid #10b981;
+        }
+
+        .alert-danger {
+            background-color: #fee2e2;
+            color: #991b1b;
+            border-left: 4px solid #ef4444;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #6b7280;
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            color: #d1d5db;
+            margin-bottom: 1rem;
+        }
+
+        .empty-state h5 {
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .empty-state p {
+            font-size: 0.9rem;
+        }
+
+        .supplier-count {
+            background-color: #f0f4ff;
+            color: var(--primary-color);
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-weight: 500;
+            font-size: 0.85rem;
+        }
+
+        .text-truncate-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-height: 1.4;
+            max-height: 2.8em;
+        }
+
+        .text-truncate-1 {
+            display: -webkit-box;
+            -webkit-line-clamp: 1;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-height: 1.4;
+            max-height: 1.4em;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+        }
+
+        .pagination-sm .page-link {
+            font-size: 0.85rem;
+            padding: 0.25rem 0.5rem;
+        }
+
+        .footer-info {
+            font-size: 0.85rem;
+            color: #6b7280;
+            padding: 1rem 0;
+            text-align: center;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        @media (max-width: 768px) {
+            .table-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+
+            .btn-back {
+                position: relative;
+                left: 0;
+                top: 0;
+                transform: none;
+                margin-bottom: 1rem;
+                width: fit-content;
+            }
+
+            .header-container {
+                padding-top: 2.5rem;
+            }
+
+            .btn-add {
+                width: 100%;
+                justify-content: center;
+                margin-top: 0.5rem;
+            }
+
+            .table thead th,
+            .table tbody td {
+                padding: 0.75rem 0.5rem;
+                font-size: 0.8rem;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+                gap: 0.3rem;
+            }
+
+            .btn-custom {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+
+        /* 新增：页面操作按钮容器 */
+        .page-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .btn-export {
+            background-color: #8b5cf6;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+
+        .btn-export:hover {
+            background-color: #7c3aed;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(139, 92, 246, 0.2);
+        }
+    </style>
+</head>
+<body>
+<div class="container-fluid px-3 px-md-4">
+    <!-- 页面标题区域 -->
+    <div class="header-container">
+        <!-- 返回按钮 -->
+        <a href="javascript:history.back()" class="btn-back">
+            <i class="fas fa-arrow-left"></i> 返回
+        </a>
+
+        <div class="container text-center">
+            <h1 class="page-title"><i class="fas fa-truck-loading"></i> 供应商管理系统</h1>
+            <p class="page-subtitle">管理您的供应商信息，查看、编辑和搜索供应商数据</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 可选：页面操作按钮区域 -->
+        <div class="page-actions">
+            <a href="javascript:history.back()" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left"></i> 返回上一页
+            </a>
+            <button class="btn-export">
+                <i class="fas fa-file-export"></i> 导出数据
+            </button>
+        </div>
+
+        <!-- 搜索卡片 -->
+        <div class="search-card">
+            <h5><i class="fas fa-search"></i> 搜索供应商</h5>
+            <form th:action="@{/suppliers/list}" method="get" class="mb-0">
+                <div class="row g-3">
+                    <div class="col-md-6 col-lg-3">
+                        <label class="form-label">供应商编码</label>
+                        <input type="text" name="supplierCode" class="form-control" placeholder="输入供应商编码"
+                               th:value="${param.supplierCode}">
+                    </div>
+                    <div class="col-md-6 col-lg-3">
+                        <label class="form-label">供应商名称</label>
+                        <input type="text" name="name" class="form-control" placeholder="输入供应商名称"
+                               th:value="${param.name}">
+                    </div>
+                    <div class="col-md-6 col-lg-3">
+                        <label class="form-label">联系人</label>
+                        <input type="text" name="contactPerson" class="form-control" placeholder="输入联系人姓名"
+                               th:value="${param.contactPerson}">
+                    </div>
+                    <div class="col-md-6 col-lg-3">
+                        <label class="form-label">联系电话</label>
+                        <input type="text" name="phone" class="form-control" placeholder="输入联系电话"
+                               th:value="${param.phone}">
+                    </div>
+                    <div class="col-md-6 col-lg-3">
+                        <label class="form-label">状态</label>
+                        <select name="isActive" class="form-select">
+                            <option value="">全部状态</option>
+                            <option value="true" th:selected="${param.isActive == 'true'}">启用</option>
+                            <option value="false" th:selected="${param.isActive == 'false'}">停用</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 col-lg-3 d-flex align-items-end">
+                        <div class="w-100">
+                            <button type="submit" class="btn btn-search w-100">
+                                <i class="fas fa-search"></i> 搜索供应商
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-lg-3 d-flex align-items-end">
+                        <div class="w-100">
+                            <a th:href="@{/suppliers/add}" class="btn btn-add w-100">
+                                <i class="fas fa-plus"></i> 添加新供应商
+                            </a>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-lg-3 d-flex align-items-end">
+                        <div class="w-100">
+                            <a th:href="@{/suppliers/list}" class="btn btn-outline-secondary w-100">
+                                <i class="fas fa-redo"></i> 重置搜索
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- 消息提示 -->
+        <div th:if="${success}" class="alert alert-success alert-custom alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i>
+            <span th:text="${success}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger alert-custom alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <!-- 供应商列表表格 -->
+        <div class="table-container">
+            <div class="table-header">
+                <h5><i class="fas fa-list me-2"></i> 供应商列表</h5>
+                <div>
+                    <span class="supplier-count" th:text="'共 ' + ${#lists.size(suppliers)} + ' 个供应商'"></span>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                    <tr>
+                        <th>编码</th>
+                        <th>名称</th>
+                        <th>联系人</th>
+                        <th>电话</th>
+                        <th>地址</th>
+                        <th>状态</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="supplier : ${suppliers}">
+                        <td>
+                            <span class="fw-bold" th:text="${supplier.supplierCode}"></span>
+                        </td>
+                        <td>
+                            <div class="text-truncate-1" th:text="${supplier.name}"></div>
+                        </td>
+                        <td th:text="${supplier.contactPerson}"></td>
+                        <td>
+                            <i class="fas fa-phone-alt me-1 text-muted"></i>
+                            <span th:text="${supplier.phone}"></span>
+                        </td>
+                        <td>
+                            <div class="text-truncate-2" style="max-width: 200px;"
+                                 th:text="${supplier.address}"
+                                 th:title="${supplier.address}"></div>
+                        </td>
+                        <td>
+                                    <span th:if="${supplier.isActive}" class="badge-status badge-active">
+                                        <i class="fas fa-check-circle"></i> 启用
+                                    </span>
+                            <span th:unless="${supplier.isActive}" class="badge-status badge-inactive">
+                                        <i class="fas fa-times-circle"></i> 停用
+                                    </span>
+                        </td>
+                        <td th:text="${#temporals.format(supplier.createTime, 'yyyy-MM-dd HH:mm')}"></td>
+                        <td>
+                            <div class="action-buttons">
+                                <a th:href="@{/suppliers/view/{id}(id=${supplier.id})}" class="btn btn-view">
+                                    <i class="fas fa-eye"></i> 查看
+                                </a>
+                                <a th:href="@{/suppliers/edit/{id}(id=${supplier.id})}" class="btn btn-edit">
+                                    <i class="fas fa-edit"></i> 编辑
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    <!-- 空数据状态 -->
+                    <tr th:if="${#lists.isEmpty(suppliers)}">
+                        <td colspan="8">
+                            <div class="empty-state">
+                                <i class="fas fa-box-open"></i>
+                                <h5 class="mt-2">暂无供应商数据</h5>
+                                <p class="text-muted">点击上方"添加新供应商"按钮创建第一条记录</p>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 分页占位符（实际项目可添加分页组件） -->
+            <div th:if="${not #lists.isEmpty(suppliers)}" class="p-3 border-top d-flex justify-content-between align-items-center">
+                <div class="text-muted small">
+                    显示第 1 到 <span th:text="${#lists.size(suppliers)}"></span> 条，共 <span th:text="${#lists.size(suppliers)}"></span> 条记录
+                </div>
+                <div>
+                    <nav>
+                        <ul class="pagination pagination-sm mb-0">
+                            <li class="page-item disabled"><a class="page-link" href="#">上一页</a></li>
+                            <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                            <li class="page-item"><a class="page-link" href="#">2</a></li>
+                            <li class="page-item"><a class="page-link" href="#">3</a></li>
+                            <li class="page-item"><a class="page-link" href="#">下一页</a></li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+
+        <!-- 页面底部信息 -->
+        <div class="footer-info">
+            <p class="mb-0">供应商管理系统 &copy; 2023 | 当前时间: <span th:text="${#dates.format(#dates.createNow(), 'yyyy-MM-dd HH:mm:ss')}"></span></p>
+            <div class="mt-2">
+                <a href="javascript:history.back()" class="text-decoration-none">
+                    <i class="fas fa-arrow-left me-1"></i> 返回上一页
+                </a>
+                <span class="mx-2">|</span>
+                <a th:href="@{/dashboard}" class="text-decoration-none">
+                    <i class="fas fa-home me-1"></i> 返回首页
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.1.3/js/bootstrap.bundle.min.js"></script>
+<script>
+    // 自动隐藏提示消息
+    document.addEventListener('DOMContentLoaded', function() {
+        // 5秒后自动隐藏所有alert
+        setTimeout(function() {
+            var alerts = document.querySelectorAll('.alert');
+            alerts.forEach(function(alert) {
+                var bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            });
+        }, 5000);
+
+        // 为地址过长时显示tooltip提示
+        var addressCells = document.querySelectorAll('.text-truncate-2');
+        addressCells.forEach(function(cell) {
+            var text = cell.textContent.trim();
+            var fullText = cell.getAttribute('title');
+            if (fullText && fullText.length > 50) {
+                cell.setAttribute('data-bs-toggle', 'tooltip');
+                cell.setAttribute('data-bs-placement', 'top');
+                cell.setAttribute('title', fullText);
+            }
+        });
+
+        // 初始化Bootstrap tooltip
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+
+        // 导出按钮点击事件
+        document.querySelector('.btn-export')?.addEventListener('click', function() {
+            alert('导出功能开发中...');
+            // 实际项目中这里可以调用导出API
+            // window.location.href = '/suppliers/export';
+        });
+
+        // 返回按钮的增强功能：如果没有历史记录，则返回首页
+        document.querySelectorAll('a[href="javascript:history.back()"]').forEach(function(btn) {
+            btn.addEventListener('click', function(e) {
+                if (window.history.length <= 1) {
+                    // 没有上一页历史，跳转到首页
+                    window.location.href = '/dashboard';
+                    return false;
+                }
+                // 正常返回上一页
+                window.history.back();
+            });
+        });
+    });
+</script>
+</body>
+</html>
